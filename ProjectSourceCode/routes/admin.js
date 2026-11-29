@@ -5,10 +5,18 @@ module.exports = (db) => {
   const router = express.Router();
 
   // only admins get in, everyone else just sees a 404
-  router.use((req, res, next) => {
-    if (!req.session.user || !req.session.user.admin) return res.status(404).send('Not found.');
-    res.locals.admin = true; // for the nav
-    next();
+  // checks the db every time, so taking away someone's admin (or deleting them) works right away
+  router.use(async (req, res, next) => {
+    if (!req.session.user) return res.status(404).send('Not found.');
+    try {
+      const me = await db.oneOrNone('SELECT is_admin FROM users WHERE user_id = $1 AND deleted_at IS NULL', [req.session.user.id]);
+      req.session.user.admin = Boolean(me && me.is_admin); // keeps the nav link up to date too
+      if (!req.session.user.admin) return res.status(404).send('Not found.');
+      res.locals.admin = true; // for the nav
+      next();
+    } catch (err) {
+      next(err);
+    }
   });
 
   // ids in the url have to be numbers
@@ -33,7 +41,9 @@ module.exports = (db) => {
         ['%' + userSearch + '%']
       );
       const templates = await db.any(
-        `SELECT t.template_id, t.template_name, t.share_id, u.username, to_char(t.created_at, 'YYYY-MM-DD') AS created
+        `SELECT t.template_id, t.template_name, t.share_id, u.username, to_char(t.created_at, 'YYYY-MM-DD') AS created,
+           CASE t.privacy_level WHEN 1 THEN 'Public' WHEN 2 THEN 'Unlisted' ELSE 'Private' END AS privacy,
+           (t.privacy_level <> 0) AS visible
          FROM templates t LEFT JOIN users u ON u.user_id = t.user_id
          WHERE t.template_name ILIKE $1 OR t.template_desc ILIKE $1 OR u.username ILIKE $1
          ORDER BY t.created_at DESC LIMIT 50`,
@@ -43,7 +53,7 @@ module.exports = (db) => {
         `SELECT (SELECT COUNT(*) FROM users) AS users,
            (SELECT COUNT(*) FROM users WHERE deleted_at IS NOT NULL) AS deleted,
            (SELECT COUNT(*) FROM templates) AS templates,
-           (SELECT COUNT(*) FROM templates WHERE share_id IS NOT NULL) AS shared`
+           (SELECT COUNT(*) FROM templates WHERE privacy_level = 1) AS public`
       );
       res.render('pages/admin', { title: 'Admin', users, templates, counts, userSearch, templateSearch });
     } catch (err) {
@@ -71,7 +81,7 @@ module.exports = (db) => {
     }
   });
 
-  // make admin / remove admin (they have to log in again for it to kick in)
+  // make admin / remove admin (removing kicks in right away, a new admin gets the nav link next login)
   router.post('/users/:id/admin', async (req, res, next) => {
     if (Number(req.params.id) === req.session.user.id) return res.status(400).send('You can not change your own admin status.');
     try {
@@ -103,10 +113,25 @@ module.exports = (db) => {
     }
   });
 
-  // turns off a template's share link
-  router.post('/templates/:id/unshare', async (req, res, next) => {
+  // makes a template private: takes it out of the library and kills its share link
+  // (same thing that happens when the owner sets it to private)
+  router.post('/templates/:id/hide', async (req, res, next) => {
     try {
-      await db.none('UPDATE templates SET share_id = NULL WHERE template_id = $1', [req.params.id]);
+      await db.none('UPDATE templates SET privacy_level = 0, share_id = NULL WHERE template_id = $1', [req.params.id]);
+      res.redirect('/manage');
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // deletes a template for good, same steps as the owner's delete in routes/templates.js
+  router.post('/templates/:id/delete', async (req, res, next) => {
+    try {
+      await db.tx(async (t) => {
+        await t.none('DELETE FROM player_library WHERE template_id = $1', [req.params.id]);
+        await t.none('UPDATE characters SET template_id = NULL WHERE template_id = $1', [req.params.id]);
+        await t.none('DELETE FROM templates WHERE template_id = $1', [req.params.id]);
+      });
       res.redirect('/manage');
     } catch (err) {
       next(err);
