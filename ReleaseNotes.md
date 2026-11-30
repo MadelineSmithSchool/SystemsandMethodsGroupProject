@@ -8,6 +8,8 @@
 - created a character sheet page
 - added delete template and delete character buttons
 - got website added to render with main as rpgtemplates.onrender.com
+- Tutorial Page done
+
 
 ## Week of 11/16/2026
 - added list module
