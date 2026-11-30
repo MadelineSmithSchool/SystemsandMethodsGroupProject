@@ -4,6 +4,8 @@
 - keep updated with what you work on in the past week (idk if we will have a meeting this week)
 - fixed my characters page not loading (extra comma in the sql)
 - admin page: admins can make a template private (takes it off the library + kills the share link) or delete it, templates show their privacy, and removing someone's admin works right away
+- added production session check to make website work publically on render for https
+- got website added to render with main as rpgtemplates.onrender.com
 
 ## Week of 11/16/2026
 - added list module
