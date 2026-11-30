@@ -5,6 +5,7 @@
 - fixed my characters page not loading (extra comma in the sql)
 - admin page: admins can make a template private (takes it off the library + kills the share link) or delete it, templates show their privacy, and removing someone's admin works right away
 - added production session check to make website work publically on render for https
+- created a character sheet page
 - added delete template and delete character buttons
 - got website added to render with main as rpgtemplates.onrender.com
 
