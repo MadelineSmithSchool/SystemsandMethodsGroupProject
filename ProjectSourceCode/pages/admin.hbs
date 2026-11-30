@@ -1,6 +1,6 @@
 <main class="admin-page container my-4">
     <h2>Admin</h2>
-    <p>{{counts.users}} users ({{counts.deleted}} deleted) &middot; {{counts.templates}} templates ({{counts.shared}} shared)</p>
+    <p>{{counts.users}} users ({{counts.deleted}} deleted) &middot; {{counts.templates}} templates ({{counts.public}} public)</p>
     {{#if userSearch}}<p class="text-muted">Users matching "{{userSearch}}" <a href="/manage">(clear)</a></p>{{/if}}
     {{#if templateSearch}}<p class="text-muted">Templates matching "{{templateSearch}}" <a href="/manage">(clear)</a></p>{{/if}}
 
@@ -52,27 +52,29 @@
     <h4 class="mt-4">Templates</h4>
     <table class="table table-sm align-middle">
         <thead>
-            <tr><th>Name</th><th>Owner</th><th>Created</th><th></th></tr>
+            <tr><th>Name</th><th>Owner</th><th>Privacy</th><th>Created</th><th></th></tr>
         </thead>
         <tbody>
             {{#each templates}}
                 <tr>
                     <td>{{template_name}}</td>
                     <td>{{username}}</td>
+                    <td>{{privacy}}</td>
                     <td>{{created}}</td>
                     <td>
-                        {{#if share_id}}
-                            <a href="/templates/shared/{{share_id}}">View</a>
-                            <form class="d-inline" action="/manage/templates/{{template_id}}/unshare" method="POST">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Unshare</button>
+                        {{#if share_id}}<a href="/templates/shared/{{share_id}}">View</a>{{/if}}
+                        {{#if visible}}
+                            <form class="d-inline" action="/manage/templates/{{template_id}}/hide" method="POST">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Make private</button>
                             </form>
-                        {{else}}
-                            <span class="text-muted">Not shared</span>
                         {{/if}}
+                        <form class="d-inline" action="/manage/templates/{{template_id}}/delete" method="POST" onsubmit="return confirm('Delete this template for good?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
                     </td>
                 </tr>
             {{else}}
-                <tr><td colspan="4" class="text-muted">No templates found.</td></tr>
+                <tr><td colspan="5" class="text-muted">No templates found.</td></tr>
             {{/each}}
         </tbody>
     </table>
