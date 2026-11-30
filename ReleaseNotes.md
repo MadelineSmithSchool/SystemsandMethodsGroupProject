@@ -2,6 +2,8 @@
 
 ## Week of 11/30/2026
 - keep updated with what you work on in the past week (idk if we will have a meeting this week)
+- added production session check to make website work publically on render for https
+- got website added to render with main as rpgtemplates.onrender.com
 
 ## Week of 11/16/2026
 - added list module
