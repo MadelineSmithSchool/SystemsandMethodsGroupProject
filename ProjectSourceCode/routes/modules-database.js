@@ -72,6 +72,10 @@ export function validate(doc) {
                         (column.source !== undefined && typeof column.source !== 'string') ||
                         (column.rowSources !== undefined && (!Array.isArray(column.rowSources) ||
                             column.rowSources.some(function (source) { return typeof source !== 'string'; }))) ||
+                        (column.rowCheckedValues !== undefined && (!Array.isArray(column.rowCheckedValues) ||
+                            column.rowCheckedValues.some(function (value) { return !Number.isFinite(value); }))) ||
+                        (column.rowUncheckedValues !== undefined && (!Array.isArray(column.rowUncheckedValues) ||
+                            column.rowUncheckedValues.some(function (value) { return !Number.isFinite(value); }))) ||
                         (column.options !== undefined && (!Array.isArray(column.options) ||
                             column.options.some(function (option) { return typeof option !== 'string'; })));
                 })) {

@@ -112,6 +112,10 @@ function checkStudioTemplate(t) {
             (column.source !== undefined && typeof column.source !== 'string') ||
             (column.rowSources !== undefined && (!Array.isArray(column.rowSources) ||
               column.rowSources.some((source) => typeof source !== 'string'))) ||
+            (column.rowCheckedValues !== undefined && (!Array.isArray(column.rowCheckedValues) ||
+              column.rowCheckedValues.some((value) => !Number.isFinite(value)))) ||
+            (column.rowUncheckedValues !== undefined && (!Array.isArray(column.rowUncheckedValues) ||
+              column.rowUncheckedValues.some((value) => !Number.isFinite(value)))) ||
             (column.options !== undefined && (!Array.isArray(column.options) ||
               column.options.some((option) => typeof option !== 'string'))))) {
           return 'Every list needs columns with a valid name, value type, and input source.';

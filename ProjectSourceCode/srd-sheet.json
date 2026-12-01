@@ -558,6 +558,82 @@
           "children": [],
           "modifiers": [],
           "visibility": "shown"
+        },
+        {
+          "id": "46",
+          "type": "list",
+          "name": "Actions",
+          "col": 1,
+          "row": 1,
+          "colSpan": 6,
+          "rowSpan": 5,
+          "value": "",
+          "source": "",
+          "visibility": "shown",
+          "modifiers": [],
+          "children": [],
+          "columns": [
+            {
+              "name": "Name",
+              "type": "text",
+              "source": ""
+            },
+            {
+              "name": "To Hit",
+              "type": "text",
+              "source": ""
+            },
+            {
+              "name": "Damage",
+              "type": "text",
+              "source": ""
+            },
+            {
+              "name": "Notes",
+              "type": "text"
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Unarmed Strike",
+                "",
+                "Action",
+                ""
+              ]
+            },
+            {
+              "cells": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "cells": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ],
+          "stats": []
+        },
+        {
+          "id": "47",
+          "type": "notes",
+          "name": "Notes",
+          "col": 1,
+          "row": 1,
+          "colSpan": 5,
+          "rowSpan": 3,
+          "value": "",
+          "source": "",
+          "visibility": "shown",
+          "modifiers": [],
+          "children": []
         }
       ],
       "modifiers": [],
@@ -585,7 +661,7 @@
       "row": 9,
       "name": "Initiative",
       "type": "number",
-      "value": "10",
+      "value": "2",
       "source": "",
       "colSpan": 4,
       "rowSpan": 4,
@@ -595,70 +671,219 @@
       "visibility": "shown"
     },
     {
-      "id": "32",
-      "type": "text",
-      "name": "Conditions",
+      "id": "33",
+      "col": 12,
+      "row": 1,
+      "name": "Other Settings",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 12,
+      "rowSpan": 6,
+      "canvasId": "canvas-2",
+      "children": [
+        {
+          "id": "34",
+          "col": 1,
+          "row": 1,
+          "name": "Manual Health (Rolled)",
+          "type": "checkbox",
+          "value": "",
+          "source": "",
+          "checked": false,
+          "colSpan": 1,
+          "rowSpan": 4,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown",
+          "checkedValue": 1,
+          "checkboxItems": [],
+          "checkboxLabel": "",
+          "uncheckedValue": 0
+        },
+        {
+          "id": "35",
+          "col": 2,
+          "row": 1,
+          "name": "Health Per Level",
+          "type": "number",
+          "value": "10",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 3,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 2
+    },
+    {
+      "id": "36",
+      "col": 1,
+      "row": 1,
+      "name": "Character Info",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 11,
+      "rowSpan": 9,
+      "canvasId": "canvas-2",
+      "children": [
+        {
+          "id": "37",
+          "col": 2,
+          "row": 1,
+          "name": "Level",
+          "type": "number",
+          "value": "1",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 3,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        },
+        {
+          "id": "38",
+          "col": 1,
+          "row": 1,
+          "name": "Name",
+          "type": "text",
+          "value": "",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 3,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        },
+        {
+          "id": "39",
+          "col": 1,
+          "row": 8,
+          "name": "Description",
+          "type": "notes",
+          "value": "",
+          "source": "",
+          "colSpan": 2,
+          "rowSpan": 5,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        },
+        {
+          "id": "45",
+          "col": 1,
+          "row": 4,
+          "name": "Class",
+          "type": "text",
+          "value": "",
+          "source": "",
+          "colSpan": 2,
+          "rowSpan": 4,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 2
+    },
+    {
+      "id": "40",
       "col": 20,
       "row": 8,
+      "name": "Proficiency Bonus",
+      "type": "number",
+      "value": "10",
+      "source": "44",
       "colSpan": 4,
       "rowSpan": 5,
+      "canvasId": "canvas-1",
+      "children": [],
+      "modifiers": [],
+      "visibility": "shown"
+    },
+    {
+      "id": "41",
+      "col": 1,
+      "row": 1,
+      "name": "Proficiency Bonus",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 6,
+      "rowSpan": 5,
+      "canvasId": "canvas-3",
+      "children": [
+        {
+          "id": "43",
+          "col": 1,
+          "row": 1,
+          "name": "Divide By 4",
+          "type": "math",
+          "value": "",
+          "source": "",
+          "colSpan": 2,
+          "rowSpan": 3,
+          "children": [],
+          "leftValue": 0,
+          "modifiers": [],
+          "leftSource": "37",
+          "rightValue": 4,
+          "visibility": "shown",
+          "rightSource": "",
+          "mathRounding": "up",
+          "lookupEntries": [],
+          "mathOperation": "divide"
+        },
+        {
+          "id": "44",
+          "col": 1,
+          "row": 4,
+          "name": "Add 1",
+          "type": "math",
+          "value": "",
+          "source": "",
+          "colSpan": 2,
+          "rowSpan": 3,
+          "children": [],
+          "leftValue": 0,
+          "modifiers": [],
+          "leftSource": "43",
+          "rightValue": 1,
+          "visibility": "shown",
+          "rightSource": "",
+          "mathRounding": "none",
+          "lookupEntries": [],
+          "mathOperation": "add"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 2
+    },
+    {
+      "id": "48",
+      "type": "number",
+      "name": "Carrying Capacity",
+      "col": 1,
+      "row": 21,
+      "colSpan": 4,
+      "rowSpan": 3,
       "value": "",
       "source": "",
       "visibility": "shown",
       "modifiers": [],
       "children": [],
       "canvasId": "canvas-1"
-    },
-    {
-      "id": "33",
-      "type": "group",
-      "name": "Group",
-      "col": 1,
-      "row": 1,
-      "colSpan": 7,
-      "rowSpan": 4,
-      "value": "",
-      "source": "",
-      "visibility": "shown",
-      "modifiers": [],
-      "children": [
-        {
-          "id": "34",
-          "type": "checkbox",
-          "name": "Manual Health (Rolled)",
-          "col": 1,
-          "row": 1,
-          "colSpan": 1,
-          "rowSpan": 4,
-          "value": "",
-          "source": "",
-          "visibility": "shown",
-          "modifiers": [],
-          "children": [],
-          "checked": false,
-          "checkboxLabel": "",
-          "checkboxItems": [],
-          "uncheckedValue": 0,
-          "checkedValue": 1
-        },
-        {
-          "id": "35",
-          "type": "number",
-          "name": "Health Per Level",
-          "col": 2,
-          "row": 1,
-          "colSpan": 1,
-          "rowSpan": 3,
-          "value": "10",
-          "source": "",
-          "visibility": "shown",
-          "modifiers": [],
-          "children": []
-        }
-      ],
-      "layout": "grid",
-      "groupColumns": 2,
-      "canvasId": "canvas-2"
     }
   ],
   "canvases": [

@@ -141,12 +141,13 @@ function sourcePicker(label, select, tree, selected, emptyLabel) {
         if (event.newState !== 'open') return;
         draw(findPath(tree, select.value) || []);
         var bounds = toggle.getBoundingClientRect();
-        var left = Math.max(8, Math.min(bounds.left, window.innerWidth - 80));
-        var top = Math.max(8, Math.min(bounds.bottom + 4, window.innerHeight - 160));
+        var left = Math.max(8, Math.min(bounds.left, window.innerWidth - 200));
+        var top = Math.max(8, Math.min(bounds.bottom + 4, window.innerHeight - 320));
         menu.style.left = left + 'px';
         menu.style.top = top + 'px';
         menu.style.maxWidth = (window.innerWidth - left - 8) + 'px';
         menu.style.maxHeight = (window.innerHeight - top - 8) + 'px';
+        menu.style.setProperty('--source-menu-height', (window.innerHeight - top - 10) + 'px');
     });
     menu.addEventListener('toggle', function (event) {
         toggle.setAttribute('aria-expanded', String(event.newState === 'open'));
@@ -1168,6 +1169,26 @@ export function renderInspector(studio, state, helpers) {
                 });
                 section.appendChild(sourcePicker('Row ' + (rowIndex + 1) + ' value from', rowSource, sourceTree,
                     column.rowSources && column.rowSources[rowIndex] || '', 'Use column source or player input'));
+                if (column.type === 'checkbox') {
+                    var outputs = document.createElement('details');
+                    outputs.className = 'list-checkbox-outputs';
+                    var summary = document.createElement('summary');
+                    summary.textContent = 'Row ' + (rowIndex + 1) + ' checkbox output';
+                    outputs.appendChild(summary);
+                    ['rowUncheckedValues', 'rowCheckedValues'].forEach(function (setting) {
+                        var fallback = setting === 'rowCheckedValues' ? 1 : 0;
+                        var value = column[setting] && column[setting][rowIndex] !== undefined ?
+                            column[setting][rowIndex] : fallback;
+                        var input = inputControl('number', value);
+                        input.step = 'any';
+                        input.dataset.listColumnSetting = setting;
+                        input.dataset.moduleId = module.id;
+                        input.dataset.index = index;
+                        input.dataset.row = rowIndex;
+                        outputs.appendChild(field(setting === 'rowCheckedValues' ? 'Value when checked' : 'Value when not checked', input));
+                    });
+                    section.appendChild(outputs);
+                }
             });
             var remove = createButton('Remove column', 'btn list-setting-remove',
                 { listAction: 'remove-list-column', moduleId: module.id, index: index });

@@ -35,6 +35,11 @@ Set `NODE_ENV=production` and a long, random `SESSION_SECRET` in the Render serv
 The app trusts one reverse proxy in production so HTTPS session cookies work behind Render.
 Sessions use the default in-memory store, so they are lost when the service restarts and are not shared across instances.
 
+## Template builder inputs
+
+Use an input's source menu to browse canvases, modules, and list rows and columns. Select the first menu option to return to a fixed or player-entered value. Each list checkbox row can set the numeric values returned when checked and unchecked; existing rows default to 1 and 0.
+New Math modules are shown in Playtest by default; their visibility can be changed in Module settings.
+
 ## Admin page
 
 Go to http://localhost:3001/manage. Only admins can see it.
