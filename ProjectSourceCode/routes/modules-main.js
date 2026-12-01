@@ -679,7 +679,7 @@ if (studio) {
             var outputs = checked ? column.rowCheckedValues : column.rowUncheckedValues;
             value = outputs && outputs[parsed.row] !== undefined ? outputs[parsed.row] : checked ? 1 : 0;
         } else {
-            value = Number(value) || 0;
+            value = typeof value === 'number' && !Number.isFinite(value) ? value : Number(value) || 0;
         }
 
         delete seen[cellKey];
@@ -717,6 +717,10 @@ if (studio) {
         var value = getValue(module, kind, typed);
 
         if (kind === 'number') {
+            if (typeof value === 'number' && !Number.isFinite(value)) {
+                delete seen[id];
+                return value;
+            }
             value = Number(value) || 0;
             applyModifiers(module, value);
         }
@@ -770,26 +774,13 @@ if (studio) {
         }
         var left = side('left');
         var right = side('right');
-        var result;
-        if (module.mathOperation === 'abilityModifier') {
-            result = Math.floor((left - 10) / 2);
-        } else if (module.mathOperation === 'proficiencyBonus') {
-            result = Math.floor((Math.max(1, left) - 1) / 4) + 2;
-        } else if (module.mathOperation === 'minimum') {
-            result = Math.min(left, right);
-        } else if (module.mathOperation === 'maximum') {
-            result = Math.max(left, right);
-        } else if (module.mathOperation === 'lookup') {
-            var lookup = (module.lookupEntries || []).find(function (entry) {
-                return Number(entry.input) === left;
-            });
-            result = lookup ? Number(lookup.output) : right;
-        } else {
-            result = (mathOperations[module.mathOperation] || mathOperations.add)(left, right);
+        if (!Object.prototype.hasOwnProperty.call(mathOperations, module.mathOperation)) {
+            return { left: left, right: right, result: NaN, error: 'Unsupported math operation: ' + module.mathOperation };
         }
+        var result = mathOperations[module.mathOperation](left, right);
         if (module.mathOperation === 'divide' && module.mathRounding === 'up') result = Math.ceil(result);
         if (module.mathOperation === 'divide' && module.mathRounding === 'down') result = Math.floor(result);
-        var zeroError = Number.isNaN(result) && right === 0;
+        var zeroError = (module.mathOperation === 'divide' || module.mathOperation === 'modulo') && right === 0;
         return { left: left, right: right, result: result, error: zeroError ? 'Cannot divide or modulo by zero' : '' };
     }
 
@@ -2293,34 +2284,6 @@ if (studio) {
                 setting: target.dataset.choiceSetting,
                 value: target.value
             });
-            return;
-        }
-        if (target.dataset.lookupEntries && !isPlaytest()) {
-            var entries = [];
-            var invalid = false;
-            target.value.split(/\r?\n/).filter(function (line) { return line.trim(); }).forEach(function (line) {
-                var parts = line.split('=');
-                var input = Number(parts[0]);
-                var output = Number(parts[1]);
-                if (parts.length !== 2 || !Number.isFinite(input) || !Number.isFinite(output)) {
-                    invalid = true;
-                    return;
-                }
-                entries.push({ input: input, output: output });
-            });
-            target.setCustomValidity(invalid ? 'Enter one numeric input=output pair per line.' : '');
-            if (invalid) return;
-            var lookupModule = findModule(state.document.modules, target.dataset.lookupEntries);
-            if (lookupModule) {
-                dispatch({
-                    type: 'update-setting',
-                    id: lookupModule.id,
-                    setting: 'lookupEntries',
-                    value: entries,
-                    render: false
-                });
-                updateLiveValues(studio, state, api);
-            }
             return;
         }
         if (target.dataset.modifierSetting) {

@@ -136,13 +136,8 @@ function checkStudioTemplate(t) {
         return 'Choice modules need options with a label and numeric value source.';
       }
       if (module.type === 'math') {
-        const operations = ['add', 'subtract', 'multiply', 'divide', 'modulo', 'minimum', 'maximum',
-          'abilityModifier', 'proficiencyBonus', 'lookup'];
+        const operations = ['add', 'subtract', 'multiply', 'divide', 'modulo'];
         if (!operations.includes(module.mathOperation)) return 'Math modules need a supported operation.';
-        if (module.lookupEntries !== undefined && (!Array.isArray(module.lookupEntries) ||
-          module.lookupEntries.some((entry) => !entry || !Number.isFinite(entry.input) || !Number.isFinite(entry.output)))) {
-          return 'Lookup tables need numeric input and output values.';
-        }
       }
       if (module.children) {
         const error = checkModules(module.children || []);

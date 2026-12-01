@@ -45,7 +45,7 @@ export var moduleTypes = {
         name: 'Math', control: 'math', valueKind: 'math', inspector: ['math'],
         defaults: withBase({
             mathOperation: 'add', mathRounding: 'none',
-            leftValue: 0, leftSource: '', rightValue: 0, rightSource: '', lookupEntries: []
+            leftValue: 0, leftSource: '', rightValue: 0, rightSource: ''
         })
     },
     pages: {

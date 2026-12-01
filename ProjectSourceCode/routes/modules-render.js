@@ -733,7 +733,8 @@ export function updateLiveValues(studio, state, helpers) {
         }
     });
     studio.querySelectorAll('[data-source-value]').forEach(function (output) {
-        output.textContent = String(helpers.resolveValue(output.dataset.sourceValue));
+        var value = helpers.resolveValue(output.dataset.sourceValue);
+        output.textContent = typeof value === 'number' && !Number.isFinite(value) ? 'Invalid input' : String(value);
     });
     studio.querySelectorAll('[data-list-cell]').forEach(function (input) {
         var module = modulesById.get(input.dataset.listCell);
@@ -775,7 +776,8 @@ export function updateLiveValues(studio, state, helpers) {
         output.textContent = value == null ? '' : String(value);
     });
     studio.querySelectorAll('[data-list-column-source]').forEach(function (output) {
-        output.textContent = String(helpers.resolveValue(output.dataset.listColumnSource));
+        var value = helpers.resolveValue(output.dataset.listColumnSource);
+        output.textContent = typeof value === 'number' && !Number.isFinite(value) ? 'Invalid input' : String(value);
     });
     studio.querySelectorAll('[data-dice-formula]').forEach(function (formula) {
         var module = modulesById.get(formula.dataset.diceFormula);
@@ -789,18 +791,8 @@ export function updateLiveValues(studio, state, helpers) {
             output.textContent = result.error || 'Invalid input';
             return;
         }
-        if (module.mathOperation === 'abilityModifier') {
-            output.textContent = 'Modifier (' + result.left + ') = ' + result.result;
-        } else if (module.mathOperation === 'proficiencyBonus') {
-            output.textContent = 'Proficiency (' + result.left + ') = ' + result.result;
-        } else if (module.mathOperation === 'minimum' || module.mathOperation === 'maximum') {
-            output.textContent = module.mathOperation + '(' + result.left + ', ' + result.right + ') = ' + result.result;
-        } else if (module.mathOperation === 'lookup') {
-            output.textContent = 'Lookup (' + result.left + ') = ' + result.result;
-        } else {
-            output.textContent = result.left + ' ' + (mathSymbols[module.mathOperation] || '+') + ' ' +
-                result.right + ' = ' + result.result;
-        }
+        output.textContent = result.left + ' ' + mathSymbols[module.mathOperation] + ' ' +
+            result.right + ' = ' + result.result;
     });
 }
 
@@ -971,12 +963,16 @@ export function renderInspector(studio, state, helpers) {
         var operation = createSelect({ setting: 'mathOperation' });
         var mathOps = [
             ['add', 'Add (+)'], ['subtract', 'Subtract (-)'], ['multiply', 'Multiply (×)'],
-            ['divide', 'Divide (÷)'], ['modulo', 'Modulo (%)'],
-            ['minimum', 'Minimum'], ['maximum', 'Maximum'],
-            ['abilityModifier', 'Ability modifier from score'],
-            ['proficiencyBonus', 'Proficiency bonus from level'],
-            ['lookup', 'Lookup table']
+            ['divide', 'Divide (÷)'], ['modulo', 'Modulo (%)']
         ];
+        if (!mathOps.some(function (item) { return item[0] === module.mathOperation; })) {
+            var unsupported = document.createElement('option');
+            unsupported.value = module.mathOperation;
+            unsupported.textContent = 'Unsupported operation: ' + module.mathOperation;
+            unsupported.selected = true;
+            unsupported.disabled = true;
+            operation.appendChild(unsupported);
+        }
         mathOps.forEach(function (item) {
             var option = document.createElement('option');
             option.value = item[0];
@@ -985,15 +981,6 @@ export function renderInspector(studio, state, helpers) {
             operation.appendChild(option);
         });
         inspector.appendChild(field('Operation', operation));
-        if (module.mathOperation === 'lookup') {
-            var lookupInput = document.createElement('textarea');
-            lookupInput.rows = 5;
-            lookupInput.dataset.lookupEntries = module.id;
-            lookupInput.value = (module.lookupEntries || []).map(function (entry) {
-                return entry.input + '=' + entry.output;
-            }).join('\n');
-            inspector.appendChild(field('Lookup values (input=output, one per line)', lookupInput));
-        }
         if (module.mathOperation === 'divide') {
             var rounding = createSelect({ setting: 'mathRounding' });
             [['none', 'Do not round'], ['up', 'Round up'], ['down', 'Round down']].forEach(function (item) {

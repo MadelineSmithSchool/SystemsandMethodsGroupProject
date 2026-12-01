@@ -64,6 +64,10 @@ export function validate(doc) {
 
     entries.forEach(function (module) {
         if (!module.name || !module.name.trim()) problems.push('Every module needs a name.');
+        if (module.type === 'math' &&
+            !['add', 'subtract', 'multiply', 'divide', 'modulo'].includes(module.mathOperation)) {
+            problems.push('"' + module.name + '" has an unsupported math operation. Choose Add through Modulo.');
+        }
         if (module.type === 'list') {
             if (!Array.isArray(module.columns) || !module.columns.length ||
                 module.columns.some(function (column) {
