@@ -17,6 +17,47 @@ export function flatten(list, output) {
     return output;
 }
 
+export function buildSourceTree(doc, candidates) {
+    var eligible = new Set(candidates.map(function (candidate) { return candidate.id; }));
+
+    function moduleNode(module) {
+        var children = (module.children || []).map(moduleNode).filter(Boolean);
+        if (module.type === 'list') {
+            var lengthId = module.id + '.length';
+            if (eligible.has(lengthId)) children.push({ name: 'List length', value: lengthId });
+            (module.rows || []).forEach(function (row, rowIndex) {
+                var columns = (module.columns || []).map(function (column, columnIndex) {
+                    var id = module.id + '.' + (rowIndex + 1) + '.' + (columnIndex + 1);
+                    return eligible.has(id) ? { name: column.name, value: id } : null;
+                }).filter(Boolean);
+                if (!columns.length) return;
+                var label = (module.columns || []).map(function (column, index) {
+                    return column.type === 'text' && row.cells && row.cells[index];
+                }).find(function (value) { return typeof value === 'string' && value.trim(); });
+                children.push({
+                    name: 'Row ' + (rowIndex + 1) + (label ? ' — ' + label.trim() : ''),
+                    nextLabel: 'Column',
+                    children: columns
+                });
+            });
+        }
+        if (eligible.has(module.id)) return { name: module.name, value: module.id };
+        if (!children.length) return null;
+        return {
+            name: module.name,
+            nextLabel: module.type === 'list' ? 'Row or list length' : module.type === 'pages' ? 'Page' : 'Module',
+            children: children
+        };
+    }
+
+    return (doc.canvases || []).map(function (canvas) {
+        var children = (doc.modules || []).filter(function (module) {
+            return (module.canvasId || doc.canvases[0].id) === canvas.id;
+        }).map(moduleNode).filter(Boolean);
+        return children.length ? { name: canvas.name, nextLabel: 'Module', children: children } : null;
+    }).filter(Boolean);
+}
+
 export function findModule(list, id) {
     var entry = findModuleEntry(id, list);
     return entry ? entry.module : null;

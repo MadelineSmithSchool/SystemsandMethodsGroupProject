@@ -1,0 +1,688 @@
+{
+  "schemaVersion": 2,
+  "name": "SRD Sheet",
+  "description": "A Character sheet for the SRD ruleset!",
+  "modules": [
+    {
+      "id": "1",
+      "col": 1,
+      "row": 1,
+      "name": "Strength",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 2,
+      "rowSpan": 4,
+      "canvasId": "canvas-1",
+      "children": [
+        {
+          "id": "2",
+          "col": 1,
+          "row": 1,
+          "name": "Score",
+          "type": "number",
+          "value": "10",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 2,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown",
+          "preferredColSpan": 2
+        },
+        {
+          "id": "3",
+          "col": 1,
+          "row": 3,
+          "name": "Modifier",
+          "type": "number",
+          "value": "0",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 3,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 1
+    },
+    {
+      "id": "4",
+      "col": 3,
+      "row": 1,
+      "name": "Group",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 2,
+      "rowSpan": 4,
+      "canvasId": "canvas-1",
+      "children": [
+        {
+          "id": "5",
+          "col": 1,
+          "row": 1,
+          "name": "Number",
+          "type": "number",
+          "value": "10",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 2,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown",
+          "preferredColSpan": 2
+        },
+        {
+          "id": "6",
+          "col": 1,
+          "row": 3,
+          "name": "Number",
+          "type": "number",
+          "value": "0",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 3,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 1
+    },
+    {
+      "id": "7",
+      "col": 5,
+      "row": 1,
+      "name": "Group",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 2,
+      "rowSpan": 4,
+      "canvasId": "canvas-1",
+      "children": [
+        {
+          "id": "8",
+          "col": 1,
+          "row": 1,
+          "name": "Number",
+          "type": "number",
+          "value": "10",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 2,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown",
+          "preferredColSpan": 2
+        },
+        {
+          "id": "9",
+          "col": 1,
+          "row": 3,
+          "name": "Number",
+          "type": "number",
+          "value": "0",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 3,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 1
+    },
+    {
+      "id": "10",
+      "col": 7,
+      "row": 1,
+      "name": "Group",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 2,
+      "rowSpan": 4,
+      "canvasId": "canvas-1",
+      "children": [
+        {
+          "id": "11",
+          "col": 1,
+          "row": 1,
+          "name": "Number",
+          "type": "number",
+          "value": "10",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 2,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown",
+          "preferredColSpan": 2
+        },
+        {
+          "id": "12",
+          "col": 1,
+          "row": 3,
+          "name": "Number",
+          "type": "number",
+          "value": "0",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 3,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 1
+    },
+    {
+      "id": "13",
+      "col": 9,
+      "row": 1,
+      "name": "Group",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 2,
+      "rowSpan": 4,
+      "canvasId": "canvas-1",
+      "children": [
+        {
+          "id": "14",
+          "col": 1,
+          "row": 1,
+          "name": "Number",
+          "type": "number",
+          "value": "10",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 2,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown",
+          "preferredColSpan": 2
+        },
+        {
+          "id": "15",
+          "col": 1,
+          "row": 3,
+          "name": "Number",
+          "type": "number",
+          "value": "0",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 3,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 1
+    },
+    {
+      "id": "16",
+      "col": 11,
+      "row": 1,
+      "name": "Group",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 2,
+      "rowSpan": 4,
+      "canvasId": "canvas-1",
+      "children": [
+        {
+          "id": "17",
+          "col": 1,
+          "row": 1,
+          "name": "Number",
+          "type": "number",
+          "value": "10",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 2,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown",
+          "preferredColSpan": 2
+        },
+        {
+          "id": "18",
+          "col": 1,
+          "row": 3,
+          "name": "Number",
+          "type": "number",
+          "value": "0",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 2,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 1
+    },
+    {
+      "id": "19",
+      "col": 1,
+      "row": 5,
+      "name": "Skills",
+      "rows": [
+        {
+          "cells": [
+            "",
+            "Acrobatics",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            ""
+          ]
+        }
+      ],
+      "type": "list",
+      "stats": [],
+      "value": "",
+      "source": "",
+      "colSpan": 8,
+      "columns": [
+        {
+          "name": "Proficient",
+          "type": "checkbox",
+          "source": ""
+        },
+        {
+          "name": "Skill",
+          "type": "text",
+          "source": ""
+        },
+        {
+          "name": "Modifier",
+          "type": "number",
+          "source": ""
+        }
+      ],
+      "rowSpan": 16,
+      "canvasId": "canvas-1",
+      "children": [],
+      "modifiers": [],
+      "visibility": "shown"
+    },
+    {
+      "id": "22",
+      "col": 20,
+      "row": 1,
+      "name": "Health",
+      "type": "group",
+      "value": "",
+      "layout": "grid",
+      "source": "",
+      "colSpan": 4,
+      "rowSpan": 7,
+      "canvasId": "canvas-1",
+      "children": [
+        {
+          "id": "23",
+          "col": 1,
+          "row": 6,
+          "name": "Max Health",
+          "type": "number",
+          "value": "10",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 4,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        },
+        {
+          "id": "24",
+          "col": 1,
+          "row": 10,
+          "name": "Current Health",
+          "type": "number",
+          "value": "0",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 4,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        },
+        {
+          "id": "25",
+          "col": 1,
+          "row": 1,
+          "name": "Temp HP",
+          "type": "number",
+          "value": "0",
+          "source": "",
+          "colSpan": 1,
+          "rowSpan": 5,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "groupColumns": 1
+    },
+    {
+      "id": "26",
+      "col": 13,
+      "row": 1,
+      "name": "Savingthrow",
+      "rows": [
+        {
+          "cells": [
+            "",
+            "Strength",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            ""
+          ]
+        }
+      ],
+      "type": "list",
+      "stats": [],
+      "value": "",
+      "source": "",
+      "colSpan": 7,
+      "columns": [
+        {
+          "name": "Proficient",
+          "type": "checkbox",
+          "source": ""
+        },
+        {
+          "name": "Saving Throw",
+          "type": "text",
+          "source": ""
+        },
+        {
+          "name": "Modifier",
+          "type": "number",
+          "source": ""
+        }
+      ],
+      "rowSpan": 12,
+      "canvasId": "canvas-1",
+      "children": [],
+      "modifiers": [],
+      "visibility": "shown"
+    },
+    {
+      "id": "27",
+      "col": 9,
+      "row": 13,
+      "name": "Pages",
+      "type": "pages",
+      "value": "",
+      "source": "",
+      "colSpan": 15,
+      "rowSpan": 13,
+      "canvasId": "canvas-1",
+      "children": [
+        {
+          "id": "28",
+          "col": 1,
+          "row": 1,
+          "name": "Inventory",
+          "rows": [
+            {
+              "cells": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "cells": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "cells": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ],
+          "type": "list",
+          "stats": [],
+          "value": "",
+          "source": "",
+          "colSpan": 6,
+          "columns": [
+            {
+              "name": "Name",
+              "type": "text",
+              "source": ""
+            },
+            {
+              "name": "Quantity",
+              "type": "number",
+              "source": ""
+            },
+            {
+              "name": "Weight",
+              "type": "number",
+              "source": ""
+            },
+            {
+              "name": "Notes",
+              "type": "text"
+            }
+          ],
+          "rowSpan": 5,
+          "children": [],
+          "modifiers": [],
+          "visibility": "shown"
+        }
+      ],
+      "modifiers": [],
+      "visibility": "shown",
+      "hideGroupName": "on"
+    },
+    {
+      "id": "29",
+      "col": 9,
+      "row": 5,
+      "name": "Armor Class",
+      "type": "number",
+      "value": "10",
+      "source": "",
+      "colSpan": 4,
+      "rowSpan": 4,
+      "canvasId": "canvas-1",
+      "children": [],
+      "modifiers": [],
+      "visibility": "shown"
+    },
+    {
+      "id": "30",
+      "col": 9,
+      "row": 9,
+      "name": "Initiative",
+      "type": "number",
+      "value": "10",
+      "source": "",
+      "colSpan": 4,
+      "rowSpan": 4,
+      "canvasId": "canvas-1",
+      "children": [],
+      "modifiers": [],
+      "visibility": "shown"
+    },
+    {
+      "id": "32",
+      "type": "text",
+      "name": "Conditions",
+      "col": 20,
+      "row": 8,
+      "colSpan": 4,
+      "rowSpan": 5,
+      "value": "",
+      "source": "",
+      "visibility": "shown",
+      "modifiers": [],
+      "children": [],
+      "canvasId": "canvas-1"
+    },
+    {
+      "id": "33",
+      "type": "group",
+      "name": "Group",
+      "col": 1,
+      "row": 1,
+      "colSpan": 7,
+      "rowSpan": 4,
+      "value": "",
+      "source": "",
+      "visibility": "shown",
+      "modifiers": [],
+      "children": [
+        {
+          "id": "34",
+          "type": "checkbox",
+          "name": "Manual Health (Rolled)",
+          "col": 1,
+          "row": 1,
+          "colSpan": 1,
+          "rowSpan": 4,
+          "value": "",
+          "source": "",
+          "visibility": "shown",
+          "modifiers": [],
+          "children": [],
+          "checked": false,
+          "checkboxLabel": "",
+          "checkboxItems": [],
+          "uncheckedValue": 0,
+          "checkedValue": 1
+        },
+        {
+          "id": "35",
+          "type": "number",
+          "name": "Health Per Level",
+          "col": 2,
+          "row": 1,
+          "colSpan": 1,
+          "rowSpan": 3,
+          "value": "10",
+          "source": "",
+          "visibility": "shown",
+          "modifiers": [],
+          "children": []
+        }
+      ],
+      "layout": "grid",
+      "groupColumns": 2,
+      "canvasId": "canvas-2"
+    }
+  ],
+  "canvases": [
+    {
+      "id": "canvas-1",
+      "name": "Character Sheet",
+      "gridSize": 40
+    },
+    {
+      "id": "canvas-2",
+      "name": "Character Settings",
+      "gridSize": 40
+    },
+    {
+      "id": "canvas-3",
+      "name": "Character Math",
+      "gridSize": 40
+    }
+  ],
+  "sheetColors": {
+    "input": "#FFF2D0",
+    "accent": "#BB9457",
+    "canvas": "#3c1518",
+    "header": "#6F1D1B",
+    "module": "#FFE6A7"
+  }
+}
