@@ -1,8 +1,9 @@
 // draws the sheet and settings, the main file gives it the sheet data and shared helpers.
-import { availableGroupColumns, findModule, flatten, layoutColumns, listCellKey } from './modules-helper.js';
+import { availableGroupColumns, buildSourceTree, findModule, flatten, layoutColumns, listCellKey } from './modules-helper.js';
 
 var mathSymbols = { add: '+', subtract: '−', multiply: '×', divide: '÷', modulo: '%' };
 var nextActionsMenuId = 0;
+var nextSourceMenuId = 0;
 
 // DOM helpers
 function field(labelText, control) {
@@ -33,6 +34,126 @@ function selectOptions(select, items, selected, emptyLabel) {
         option.selected = item.id === selected;
         select.appendChild(option);
     });
+}
+
+function sourcePicker(label, select, tree, selected, emptyLabel) {
+    var container = document.createElement('div');
+    container.className = 'source-picker';
+    select.hidden = true;
+    container.appendChild(select);
+
+    var title = document.createElement('strong');
+    title.textContent = label;
+    var menu = document.createElement('div');
+    menu.id = 'source-menu-' + (++nextSourceMenuId);
+    menu.className = 'source-picker-menu';
+    menu.setAttribute('popover', 'auto');
+    menu.setAttribute('role', 'group');
+    menu.setAttribute('aria-label', label + ' sources');
+    var toggle = createButton('', 'source-picker-toggle');
+    toggle.setAttribute('popovertarget', menu.id);
+    toggle.setAttribute('aria-controls', menu.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    container.append(title, toggle, menu);
+
+    function findPath(nodes, value) {
+        for (var index = 0; index < nodes.length; index += 1) {
+            var node = nodes[index];
+            if (node.value === value) return [index];
+            var rest = node.children && findPath(node.children, value);
+            if (rest) return [index].concat(rest);
+        }
+        return null;
+    }
+
+    function describe(path) {
+        var nodes = tree;
+        return path.map(function (index) {
+            var node = nodes[index];
+            nodes = node.children;
+            return node.name;
+        }).join(' / ');
+    }
+
+    function setCurrent(value) {
+        var path = value && findPath(tree, value);
+        var text = path ? describe(path) :
+            value ? 'Selected source is unavailable: ' + value : emptyLabel;
+        toggle.textContent = text;
+        toggle.title = text;
+        toggle.setAttribute('aria-label', label + ': ' + text);
+    }
+
+    function commit(value) {
+        menu.hidePopover();
+        toggle.focus();
+        select.replaceChildren();
+        selectOptions(select, value ? [{ id: value, name: value }] : [], value, emptyLabel);
+        setCurrent(value);
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function draw(path) {
+        menu.replaceChildren();
+        var nodes = tree;
+        var levelLabel = 'Canvas';
+        var depth = 0;
+        while (nodes && (depth === 0 || nodes.length)) {
+            let level = depth;
+            let options = nodes;
+            var column = document.createElement('div');
+            column.className = 'source-picker-column';
+            var heading = document.createElement('strong');
+            heading.textContent = levelLabel;
+            column.appendChild(heading);
+            if (level === 0) {
+                var clear = createButton(emptyLabel, 'source-picker-option');
+                clear.addEventListener('click', function () { commit(''); });
+                column.appendChild(clear);
+            }
+            options.forEach(function (choice, index) {
+                var option = createButton(choice.name + (choice.children ? '  ›' : ''), 'source-picker-option');
+                if (path[level] === index) option.classList.add('is-selected');
+                option.addEventListener('click', function () {
+                    if (choice.value !== undefined) {
+                        commit(choice.value);
+                        return;
+                    }
+                    draw(path.slice(0, level).concat(index));
+                    menu.scrollLeft = menu.scrollWidth;
+                    var columns = menu.querySelectorAll('.source-picker-column');
+                    var first = columns[columns.length - 1].querySelector('button');
+                    if (first) first.focus({ preventScroll: true });
+                });
+                column.appendChild(option);
+            });
+            menu.appendChild(column);
+            if (path[depth] === undefined) break;
+            var node = nodes[path[depth]];
+            levelLabel = node.nextLabel;
+            nodes = node.children;
+            depth += 1;
+        }
+    }
+
+    selectOptions(select, selected ? [{ id: selected, name: selected }] : [], selected, emptyLabel);
+    menu.addEventListener('beforetoggle', function (event) {
+        if (event.newState !== 'open') return;
+        draw(findPath(tree, select.value) || []);
+        var bounds = toggle.getBoundingClientRect();
+        var left = Math.max(8, Math.min(bounds.left, window.innerWidth - 200));
+        var top = Math.max(8, Math.min(bounds.bottom + 4, window.innerHeight - 320));
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
+        menu.style.maxWidth = (window.innerWidth - left - 8) + 'px';
+        menu.style.maxHeight = (window.innerHeight - top - 8) + 'px';
+        menu.style.setProperty('--source-menu-height', (window.innerHeight - top - 10) + 'px');
+    });
+    menu.addEventListener('toggle', function (event) {
+        toggle.setAttribute('aria-expanded', String(event.newState === 'open'));
+    });
+    setCurrent(selected);
+    return container;
 }
 
 function createButton(text, className, dataset, ariaLabel) {
@@ -612,7 +733,8 @@ export function updateLiveValues(studio, state, helpers) {
         }
     });
     studio.querySelectorAll('[data-source-value]').forEach(function (output) {
-        output.textContent = String(helpers.resolveValue(output.dataset.sourceValue));
+        var value = helpers.resolveValue(output.dataset.sourceValue);
+        output.textContent = typeof value === 'number' && !Number.isFinite(value) ? 'Invalid input' : String(value);
     });
     studio.querySelectorAll('[data-list-cell]').forEach(function (input) {
         var module = modulesById.get(input.dataset.listCell);
@@ -654,7 +776,8 @@ export function updateLiveValues(studio, state, helpers) {
         output.textContent = value == null ? '' : String(value);
     });
     studio.querySelectorAll('[data-list-column-source]').forEach(function (output) {
-        output.textContent = String(helpers.resolveValue(output.dataset.listColumnSource));
+        var value = helpers.resolveValue(output.dataset.listColumnSource);
+        output.textContent = typeof value === 'number' && !Number.isFinite(value) ? 'Invalid input' : String(value);
     });
     studio.querySelectorAll('[data-dice-formula]').forEach(function (formula) {
         var module = modulesById.get(formula.dataset.diceFormula);
@@ -668,18 +791,8 @@ export function updateLiveValues(studio, state, helpers) {
             output.textContent = result.error || 'Invalid input';
             return;
         }
-        if (module.mathOperation === 'abilityModifier') {
-            output.textContent = 'Modifier (' + result.left + ') = ' + result.result;
-        } else if (module.mathOperation === 'proficiencyBonus') {
-            output.textContent = 'Proficiency (' + result.left + ') = ' + result.result;
-        } else if (module.mathOperation === 'minimum' || module.mathOperation === 'maximum') {
-            output.textContent = module.mathOperation + '(' + result.left + ', ' + result.right + ') = ' + result.result;
-        } else if (module.mathOperation === 'lookup') {
-            output.textContent = 'Lookup (' + result.left + ') = ' + result.result;
-        } else {
-            output.textContent = result.left + ' ' + (mathSymbols[module.mathOperation] || '+') + ' ' +
-                result.right + ' = ' + result.result;
-        }
+        output.textContent = result.left + ' ' + mathSymbols[module.mathOperation] + ' ' +
+            result.right + ' = ' + result.result;
     });
 }
 
@@ -748,6 +861,11 @@ export function renderInspector(studio, state, helpers) {
         inspector.appendChild(field(label, select));
     }
 
+    function settingSource(label, selected, emptyLabel, setting) {
+        var select = createSelect({ setting: setting });
+        inspector.appendChild(sourcePicker(label, select, sourceTree, selected, emptyLabel));
+    }
+
     var config = typeTable[module.type];
     var nameInput = settingInput('Module name', 'name', module.name);
     nameInput.maxLength = 40;
@@ -782,9 +900,10 @@ export function renderInspector(studio, state, helpers) {
         });
     });
     candidates = candidates.concat(listCellCandidates);
+    var sourceTree = buildSourceTree(doc, candidates);
 
     if (config.inspector.includes('source')) {
-        settingSelect('Input from', candidates, module.source, 'Player enters this value', 'source');
+        settingSource('Input from', module.source, 'Player enters this value', 'source');
     }
     if (config.inspector.includes('value') && !module.source) {
         settingInput('Starting value', 'value', Number(module.value || 0));
@@ -831,25 +950,29 @@ export function renderInspector(studio, state, helpers) {
         settingInput('Number of dice', 'count', module.count, 1, 100);
         settingInput('Die sides', 'sides', module.sides, 2, 1000);
         settingInput('Keep highest', 'keepHighest', module.keepHighest, 0, 100);
-        settingSelect('Count from', candidates, module.countSource, 'Fixed dice count', 'countSource');
-        settingSelect('Sides from', candidates, module.sidesSource, 'Fixed die sides', 'sidesSource');
-        settingSelect('Keep highest from', candidates, module.keepHighestSource, 'Use fixed keep highest', 'keepHighestSource');
-        settingSelect('Add number value', candidates, module.bonusSource, 'No bonus', 'bonusSource');
+        settingSource('Count from', module.countSource, 'Fixed dice count', 'countSource');
+        settingSource('Sides from', module.sidesSource, 'Fixed die sides', 'sidesSource');
+        settingSource('Keep highest from', module.keepHighestSource, 'Use fixed keep highest', 'keepHighestSource');
+        settingSource('Add number value', module.bonusSource, 'No bonus', 'bonusSource');
     }
     if (config.inspector.includes('math')) {
         ['left', 'right'].forEach(function (side) {
             settingInput(side === 'left' ? 'First value' : 'Second value', side + 'Value', module[side + 'Value']);
-            settingSelect((side === 'left' ? 'First' : 'Second') + ' value from', candidates, module[side + 'Source'], 'Use fixed value', side + 'Source');
+            settingSource((side === 'left' ? 'First' : 'Second') + ' value from', module[side + 'Source'], 'Use fixed value', side + 'Source');
         });
         var operation = createSelect({ setting: 'mathOperation' });
         var mathOps = [
             ['add', 'Add (+)'], ['subtract', 'Subtract (-)'], ['multiply', 'Multiply (×)'],
-            ['divide', 'Divide (÷)'], ['modulo', 'Modulo (%)'],
-            ['minimum', 'Minimum'], ['maximum', 'Maximum'],
-            ['abilityModifier', 'Ability modifier from score'],
-            ['proficiencyBonus', 'Proficiency bonus from level'],
-            ['lookup', 'Lookup table']
+            ['divide', 'Divide (÷)'], ['modulo', 'Modulo (%)']
         ];
+        if (!mathOps.some(function (item) { return item[0] === module.mathOperation; })) {
+            var unsupported = document.createElement('option');
+            unsupported.value = module.mathOperation;
+            unsupported.textContent = 'Unsupported operation: ' + module.mathOperation;
+            unsupported.selected = true;
+            unsupported.disabled = true;
+            operation.appendChild(unsupported);
+        }
         mathOps.forEach(function (item) {
             var option = document.createElement('option');
             option.value = item[0];
@@ -858,15 +981,6 @@ export function renderInspector(studio, state, helpers) {
             operation.appendChild(option);
         });
         inspector.appendChild(field('Operation', operation));
-        if (module.mathOperation === 'lookup') {
-            var lookupInput = document.createElement('textarea');
-            lookupInput.rows = 5;
-            lookupInput.dataset.lookupEntries = module.id;
-            lookupInput.value = (module.lookupEntries || []).map(function (entry) {
-                return entry.input + '=' + entry.output;
-            }).join('\n');
-            inspector.appendChild(field('Lookup values (input=output, one per line)', lookupInput));
-        }
         if (module.mathOperation === 'divide') {
             var rounding = createSelect({ setting: 'mathRounding' });
             [['none', 'Do not round'], ['up', 'Round up'], ['down', 'Round down']].forEach(function (item) {
@@ -993,8 +1107,7 @@ export function renderInspector(studio, state, helpers) {
             row.dataset.moduleId = module.id;
             var labelInput = createInput('text', choice.label || '', { choiceSetting: 'label' }, '', { maxLength: 40 });
             var source = createSelect({ choiceSetting: 'source' });
-            selectOptions(source, candidates, choice.source || '', 'Choose a value');
-            row.append(field('Option label', labelInput), field('Value from', source),
+            row.append(field('Option label', labelInput), sourcePicker('Value from', source, sourceTree, choice.source || '', 'Choose a value'),
                 createButton('Remove', 'btn list-setting-remove', { removeChoice: index }));
             inspector.appendChild(row);
         });
@@ -1024,8 +1137,8 @@ export function renderInspector(studio, state, helpers) {
                 type.appendChild(option);
             });
             var source = createSelect({ listColumnSetting: 'source', moduleId: module.id, index: index });
-            selectOptions(source, candidates, column.source || '', 'Player enters this value');
-            section.append(field('Column header', name), field('Column value', type), field('Input from', source));
+            section.append(field('Column header', name), field('Column value', type),
+                sourcePicker('Input from', source, sourceTree, column.source || '', 'Player enters this value'));
             if (column.type === 'choice') {
                 var options = document.createElement('textarea');
                 options.value = (column.options || []).join('\n');
@@ -1041,9 +1154,28 @@ export function renderInspector(studio, state, helpers) {
                     moduleId: module.id,
                     column: index
                 });
-                selectOptions(rowSource, candidates, column.rowSources && column.rowSources[rowIndex] || '',
-                    'Use column source or player input');
-                section.appendChild(field('Row ' + (rowIndex + 1) + ' value from', rowSource));
+                section.appendChild(sourcePicker('Row ' + (rowIndex + 1) + ' value from', rowSource, sourceTree,
+                    column.rowSources && column.rowSources[rowIndex] || '', 'Use column source or player input'));
+                if (column.type === 'checkbox') {
+                    var outputs = document.createElement('details');
+                    outputs.className = 'list-checkbox-outputs';
+                    var summary = document.createElement('summary');
+                    summary.textContent = 'Row ' + (rowIndex + 1) + ' checkbox output';
+                    outputs.appendChild(summary);
+                    ['rowUncheckedValues', 'rowCheckedValues'].forEach(function (setting) {
+                        var fallback = setting === 'rowCheckedValues' ? 1 : 0;
+                        var value = column[setting] && column[setting][rowIndex] !== undefined ?
+                            column[setting][rowIndex] : fallback;
+                        var input = inputControl('number', value);
+                        input.step = 'any';
+                        input.dataset.listColumnSetting = setting;
+                        input.dataset.moduleId = module.id;
+                        input.dataset.index = index;
+                        input.dataset.row = rowIndex;
+                        outputs.appendChild(field(setting === 'rowCheckedValues' ? 'Value when checked' : 'Value when not checked', input));
+                    });
+                    section.appendChild(outputs);
+                }
             });
             var remove = createButton('Remove column', 'btn list-setting-remove',
                 { listAction: 'remove-list-column', moduleId: module.id, index: index });
@@ -1078,9 +1210,8 @@ export function renderInspector(studio, state, helpers) {
             var dataset2 = { listStatSetting: 'value', moduleId: module.id, index: index };
             var statValue = createInput('text', stat.value, dataset2, '', { placeholder: 'Fixed value' });
             var source = createSelect({ listStatSetting: 'source', moduleId: module.id, index: index });
-            selectOptions(source, candidates.filter(function (c) { return c.type !== 'list'; }),
-                stat.source, 'Use fixed value');
-            section.append(field('Stat label', statName), field('Fixed value', statValue), field('Show value from', source),
+            section.append(field('Stat label', statName), field('Fixed value', statValue),
+                sourcePicker('Show value from', source, sourceTree, stat.source, 'Use fixed value'),
                 createButton('Remove stat', 'btn list-setting-remove',
                     { listAction: 'remove-list-stat', moduleId: module.id, index: index }));
             inspector.appendChild(section);

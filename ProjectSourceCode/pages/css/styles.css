@@ -1286,13 +1286,97 @@ option {
 }
 
 .studio-sheet-meta label,
-.inspector-field {
+.inspector-field,
+.source-picker {
   display: grid;
   min-width: 0;
   gap: 0.3rem;
   color: var(--muted);
   font-size: 0.92rem;
   font-weight: 700;
+}
+
+.source-picker-toggle {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.source-picker-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.source-picker-menu:popover-open {
+  display: flex;
+}
+
+.source-picker-column {
+  flex: 0 0 12rem;
+  max-height: min(55vh, 24rem, var(--source-menu-height));
+  padding: 0.35rem;
+  overflow-y: auto;
+}
+
+.source-picker-column + .source-picker-column {
+  border-left: 1px solid var(--line-strong);
+}
+
+.source-picker-column > strong {
+  display: block;
+  padding: 0.35rem 0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.source-picker-option {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.source-picker-option:hover,
+.source-picker-option:focus-visible,
+.source-picker-option.is-selected {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.list-checkbox-outputs summary {
+  cursor: pointer;
+}
+
+.list-checkbox-outputs .inspector-field {
+  margin-top: 0.5rem;
 }
 
 .studio-sheet-meta input,
@@ -2207,6 +2291,23 @@ option {
   display: grid;
   min-width: 0;
   gap: 0.45rem;
+}
+
+.checkbox-module:only-child:has(> input:only-child) {
+  justify-content: center;
+}
+
+.sheet-studio[data-mode="playtest"] .module-body:has(> .checkbox-list > .checkbox-module:only-child > input:only-child) {
+  align-content: center;
+}
+
+.checkbox-module:only-of-type:has(> .checkbox-module-label-input:placeholder-shown) {
+  display: grid;
+  justify-items: center;
+}
+
+.checkbox-module:only-of-type > .checkbox-module-label-input:placeholder-shown {
+  width: 100%;
 }
 
 .checkbox-item-add,

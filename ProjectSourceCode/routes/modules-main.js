@@ -118,6 +118,7 @@ if (studio) {
     var pendingDraft = null;
     var editingSheetColor = null;
     var moduleClipboard = null;
+    var moduleClipboardParentId = null;
 
     var isPlaytest = function() { return state.ui.mode === 'playtest'; };
     var isDeveloper = function() { return state.ui.mode === 'developer'; };
@@ -211,7 +212,7 @@ if (studio) {
             }
             destination.disabled = !destinations.length;
             studio.querySelector('[data-move-to-canvas]').disabled = !destinations.length ||
-                !state.document.modules.some(function (module) { return module.id === state.ui.selectedId; });
+                !findModule(state.document.modules, state.ui.selectedId);
             if (document.activeElement !== name) name.value = canvas.name;
             if (document.activeElement !== size) size.value = canvas.gridSize;
             studio.querySelector('[data-grid-size-output]').textContent = canvas.gridSize + ' px';
@@ -673,7 +674,13 @@ if (studio) {
         var source = rowSource || column.source;
         var value = source ? resolveValue(source, seen) : listCellValue(cellList, parsed.row, parsed.column);
 
-        value = column.type === 'checkbox' ? (isChecked(value) ? 1 : 0) : Number(value) || 0;
+        if (column.type === 'checkbox') {
+            var checked = isChecked(value);
+            var outputs = checked ? column.rowCheckedValues : column.rowUncheckedValues;
+            value = outputs && outputs[parsed.row] !== undefined ? outputs[parsed.row] : checked ? 1 : 0;
+        } else {
+            value = typeof value === 'number' && !Number.isFinite(value) ? value : Number(value) || 0;
+        }
 
         delete seen[cellKey];
         return value;
@@ -710,6 +717,10 @@ if (studio) {
         var value = getValue(module, kind, typed);
 
         if (kind === 'number') {
+            if (typeof value === 'number' && !Number.isFinite(value)) {
+                delete seen[id];
+                return value;
+            }
             value = Number(value) || 0;
             applyModifiers(module, value);
         }
@@ -763,26 +774,13 @@ if (studio) {
         }
         var left = side('left');
         var right = side('right');
-        var result;
-        if (module.mathOperation === 'abilityModifier') {
-            result = Math.floor((left - 10) / 2);
-        } else if (module.mathOperation === 'proficiencyBonus') {
-            result = Math.floor((Math.max(1, left) - 1) / 4) + 2;
-        } else if (module.mathOperation === 'minimum') {
-            result = Math.min(left, right);
-        } else if (module.mathOperation === 'maximum') {
-            result = Math.max(left, right);
-        } else if (module.mathOperation === 'lookup') {
-            var lookup = (module.lookupEntries || []).find(function (entry) {
-                return Number(entry.input) === left;
-            });
-            result = lookup ? Number(lookup.output) : right;
-        } else {
-            result = (mathOperations[module.mathOperation] || mathOperations.add)(left, right);
+        if (!Object.prototype.hasOwnProperty.call(mathOperations, module.mathOperation)) {
+            return { left: left, right: right, result: NaN, error: 'Unsupported math operation: ' + module.mathOperation };
         }
+        var result = mathOperations[module.mathOperation](left, right);
         if (module.mathOperation === 'divide' && module.mathRounding === 'up') result = Math.ceil(result);
         if (module.mathOperation === 'divide' && module.mathRounding === 'down') result = Math.floor(result);
-        var zeroError = Number.isNaN(result) && right === 0;
+        var zeroError = (module.mathOperation === 'divide' || module.mathOperation === 'modulo') && right === 0;
         return { left: left, right: right, result: result, error: zeroError ? 'Cannot divide or modulo by zero' : '' };
     }
 
@@ -1009,11 +1007,53 @@ if (studio) {
     }
 
     function handlePasteModules(action) {
+        var selectedEntry = state.ui.selectedId ? findModuleEntry(state.ui.selectedId) : null;
+        var targetGroup = selectedEntry && selectedEntry.module.type === 'group' ?
+            selectedEntry.module : selectedEntry && selectedEntry.parent && selectedEntry.parent.type === 'group' ?
+                selectedEntry.parent : null;
+        var targetPage = selectedEntry && selectedEntry.module.type === 'pages' ?
+            selectedEntry.module : selectedEntry && selectedEntry.parent && selectedEntry.parent.type === 'pages' ?
+                selectedEntry.parent : null;
         var loaded = clonePresetModules(action.modules, state.nextModuleId, function (id) {
             return Boolean(findModule(state.document.modules, id));
         });
         state.nextModuleId = loaded.nextId;
         var modules = loaded.modules;
+        var clipboardParent = findModule(state.document.modules, moduleClipboardParentId);
+        if (!selectedEntry) {
+            if (clipboardParent && clipboardParent.type === 'group') targetGroup = clipboardParent;
+            if (clipboardParent && clipboardParent.type === 'pages') targetPage = clipboardParent;
+        }
+        if (targetGroup && modules.every(function (module) {
+            return !['pages', 'group'].includes(module.type);
+        })) {
+            targetGroup.children = targetGroup.children || [];
+            var groupColumns = Math.max(1, Math.min(6, Number(targetGroup.groupColumns) || 2));
+            modules.forEach(function (module) {
+                var preferredSpan = preferredGroupColSpan(module);
+                module.colSpan = module.type === 'list' ? groupColumns :
+                    Math.min(groupColumns, preferredSpan);
+                if (preferredSpan > module.colSpan) module.preferredColSpan = preferredSpan;
+                Object.assign(module, nearestPlacement(targetGroup.children, module, groupColumns, module));
+                delete module.canvasId;
+                targetGroup.children.push(module);
+            });
+            applyGroupFieldPlacements(targetGroup, groupFieldPlacements(targetGroup, null, null));
+            choose(targetGroup.id);
+            return;
+        }
+        if (targetPage && modules.every(function (module) { return module.type !== 'pages'; })) {
+            targetPage.children = targetPage.children || [];
+            modules.forEach(function (module) {
+                module.col = 1;
+                module.row = 1;
+                delete module.canvasId;
+                targetPage.children.push(module);
+                state.ui.activeGroupTabs[targetPage.id] = module.id;
+            });
+            choose(targetPage.id);
+            return;
+        }
         var columns = layoutColumns(rootCanvas);
         var minCol = Math.min.apply(null, modules.map(function (module) { return module.col; }));
         var minRow = Math.min.apply(null, modules.map(function (module) { return module.row; }));
@@ -1098,7 +1138,9 @@ if (studio) {
         if (newParent && newParent.type === 'pages') {
             Object.assign(entry.module, { col: 1, row: 1 });
         } else {
-            Object.assign(entry.module, nearestPlacement(targetList, entry.module, cols, { col: 1, row: 1 }));
+            Object.assign(entry.module, nearestPlacement(
+                targetList, entry.module, cols, action.placement || { col: 1, row: 1 }
+            ));
         }
         if (newParent) {
             delete entry.module.canvasId;
@@ -1138,9 +1180,15 @@ if (studio) {
 
     function handleUpdateListColumn(action) {
         findAndUpdate(action.id, function(module) {
-            if (module.columns[action.index]) {
-                module.columns[action.index][action.setting] = action.value;
-            }
+            var column = module.columns[action.index];
+            if (!column) return;
+            if (action.setting === 'rowCheckedValues' || action.setting === 'rowUncheckedValues') {
+                var outputs = column[action.setting] || [];
+                var fallback = action.setting === 'rowCheckedValues' ? 1 : 0;
+                while (outputs.length < module.rows.length) outputs.push(fallback);
+                outputs[action.row] = action.value;
+                column[action.setting] = outputs;
+            } else column[action.setting] = action.value;
         });
     }
 
@@ -1216,6 +1264,8 @@ if (studio) {
             module.rows.splice(action.index, 1);
             module.columns.forEach(function (col) {
                 if (col.rowSources) col.rowSources.splice(action.index, 1);
+                if (col.rowCheckedValues) col.rowCheckedValues.splice(action.index, 1);
+                if (col.rowUncheckedValues) col.rowUncheckedValues.splice(action.index, 1);
             });
             clearListValues(module.id);
         });
@@ -1252,14 +1302,30 @@ if (studio) {
             state.document.sheetColors[action.key] = action.value;
         }],
         ['move-to-canvas', function (action) {
-            var module = state.document.modules.find(function (item) { return item.id === state.ui.selectedId; });
+            var entry = findModuleEntry(state.ui.selectedId);
+            var module = entry && entry.module;
             var canvas = state.document.canvases.find(function (item) { return item.id === action.canvasId; });
             if (!module || !canvas || canvas.id === activeCanvas().id) return;
+            if (entry.parent) {
+                entry.list.splice(entry.index, 1);
+                if (entry.parent.type === 'pages' &&
+                    state.ui.activeGroupTabs[entry.parent.id] === module.id) {
+                    state.ui.activeGroupTabs[entry.parent.id] =
+                        entry.parent.children[0] && entry.parent.children[0].id;
+                }
+                if (entry.parent.type === 'group') {
+                    module.colSpan = preferredGroupColSpan(module);
+                    delete module.preferredColSpan;
+                    applyGroupFieldPlacements(entry.parent,
+                        groupFieldPlacements(entry.parent, null, null));
+                }
+            }
             var siblings = state.document.modules.filter(function (item) { return item.canvasId === canvas.id; });
             var columns = columnsForGridSize(canvas.gridSize);
             module.colSpan = Math.min(module.colSpan, columns);
             Object.assign(module, nearestPlacement(siblings, module, columns, module));
             module.canvasId = canvas.id;
+            if (entry.parent) state.document.modules.push(module);
             choose(null);
         }],
         ['add-module', handleAddModule],
@@ -1427,6 +1493,11 @@ if (studio) {
         if (!modules.length) return;
         event.preventDefault();
         moduleClipboard = clone(modules);
+        var selectedEntry = state.ui.selectedId ? findModuleEntry(state.ui.selectedId) : null;
+        var clipboardParent = selectedEntry && selectedEntry.parent &&
+            ['group', 'pages'].includes(selectedEntry.parent.type) ? selectedEntry.parent :
+                selectedEntry && selectedEntry.module.type === 'group' ? selectedEntry.module : null;
+        moduleClipboardParentId = clipboardParent && clipboardParent.id;
         if (key === 'x') {
             dispatch({ type: 'remove-modules', ids: modules.map(function (module) { return module.id; }) });
             rootCanvas.focus();
@@ -1638,8 +1709,12 @@ if (studio) {
         var target = document.elementFromPoint(event.clientX, event.clientY);
         var drop = canvasForPoint(event.clientX, event.clientY);
         // keep the module where it is if it is dropped outside a canvas or on itself.
-        var owner = drop && drop.owner ? drop.owner :
-            drag.dropTargetId ? findModule(state.document.modules, drag.dropTargetId) : entry.parent;
+        var owner;
+        if (drop && drop.owner) owner = drop.owner;
+        else if (drop && drop.element === rootCanvas) {
+            owner = drag.dropTargetId ? findModule(state.document.modules, drag.dropTargetId) : null;
+        } else if (drop) owner = drop.owner;
+        else owner = drag.dropTargetId ? findModule(state.document.modules, drag.dropTargetId) : entry.parent;
         if (owner && owner.id === drag.id) owner = entry.parent;
         if ((entry.module.type === 'pages' || owner && owner.type === 'group' &&
             ['pages', 'group'].includes(entry.module.type)) && owner) {
@@ -1658,6 +1733,17 @@ if (studio) {
             type: 'reparent-module',
             id: drag.id,
             parentId: owner && owner.id,
+            placement: !owner && drop && drop.element === rootCanvas ? (function () {
+                var columns = layoutColumns(rootCanvas);
+                var span = Math.min(entry.module.colSpan, columns);
+                var origin = layoutContentOrigin(rootCanvas);
+                return {
+                    col: Math.max(1, Math.min(columns - span + 1,
+                        Math.floor((event.clientX - origin.left) / layoutColumnStep(rootCanvas)) + 1)),
+                    row: Math.max(1,
+                        Math.floor((event.clientY - origin.top) / layoutRowStep(rootCanvas)) + 1)
+                };
+            }()) : null,
             selectionId: owner && owner.id
         });
     }
@@ -2141,13 +2227,21 @@ if (studio) {
             return;
         }
         if ((columnSetting || statSetting) && !isPlaytest()) {
+            var checkboxOutput = columnSetting === 'rowCheckedValues' || columnSetting === 'rowUncheckedValues';
+            if (checkboxOutput && (target.value.trim() === '' || !Number.isFinite(Number(target.value)))) {
+                target.setCustomValidity('Enter a number for the checkbox output.');
+                if (event.type === 'change') target.reportValidity();
+                return;
+            }
+            if (checkboxOutput) target.setCustomValidity('');
             var columnValue = columnSetting === 'options'
                 ? target.value.split(/\r?\n/).map(function (option) { return option.trim(); }).filter(Boolean)
-                : target.value;
+                : checkboxOutput ? Number(target.value) : target.value;
             dispatch(columnSetting ? {
                 type: 'update-list-column',
                 id: target.dataset.moduleId,
                 index: Number(target.dataset.index),
+                row: checkboxOutput ? Number(target.dataset.row) : undefined,
                 setting: columnSetting,
                 value: columnValue,
                 render: columnSetting === 'type' || columnSetting === 'source' || columnSetting === 'options'
@@ -2190,34 +2284,6 @@ if (studio) {
                 setting: target.dataset.choiceSetting,
                 value: target.value
             });
-            return;
-        }
-        if (target.dataset.lookupEntries && !isPlaytest()) {
-            var entries = [];
-            var invalid = false;
-            target.value.split(/\r?\n/).filter(function (line) { return line.trim(); }).forEach(function (line) {
-                var parts = line.split('=');
-                var input = Number(parts[0]);
-                var output = Number(parts[1]);
-                if (parts.length !== 2 || !Number.isFinite(input) || !Number.isFinite(output)) {
-                    invalid = true;
-                    return;
-                }
-                entries.push({ input: input, output: output });
-            });
-            target.setCustomValidity(invalid ? 'Enter one numeric input=output pair per line.' : '');
-            if (invalid) return;
-            var lookupModule = findModule(state.document.modules, target.dataset.lookupEntries);
-            if (lookupModule) {
-                dispatch({
-                    type: 'update-setting',
-                    id: lookupModule.id,
-                    setting: 'lookupEntries',
-                    value: entries,
-                    render: false
-                });
-                updateLiveValues(studio, state, api);
-            }
             return;
         }
         if (target.dataset.modifierSetting) {

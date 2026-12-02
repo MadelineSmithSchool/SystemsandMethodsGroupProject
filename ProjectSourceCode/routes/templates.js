@@ -4,6 +4,7 @@ const multer = require('multer');
 const crypto = require('crypto');
 const { listQuery, MOST_SAVED } = require('../src/listQuery');
 const { migrateLegacyGroupModules, templateDocument, toBuilderDocument } = require('./templateDocument');
+const { addDefaultTemplates, lockDefaultTemplates } = require('../src/defaultTemplates');
 
 const upload = multer({ limits: { fileSize: 1024 * 1024 } }); // 1 MB max, kept in memory
 const moduleTypes = new Set(['number', 'text', 'dice', 'checkbox', 'choice', 'notes', 'math', 'pages', 'group', 'list']);
@@ -112,6 +113,10 @@ function checkStudioTemplate(t) {
             (column.source !== undefined && typeof column.source !== 'string') ||
             (column.rowSources !== undefined && (!Array.isArray(column.rowSources) ||
               column.rowSources.some((source) => typeof source !== 'string'))) ||
+            (column.rowCheckedValues !== undefined && (!Array.isArray(column.rowCheckedValues) ||
+              column.rowCheckedValues.some((value) => !Number.isFinite(value)))) ||
+            (column.rowUncheckedValues !== undefined && (!Array.isArray(column.rowUncheckedValues) ||
+              column.rowUncheckedValues.some((value) => !Number.isFinite(value)))) ||
             (column.options !== undefined && (!Array.isArray(column.options) ||
               column.options.some((option) => typeof option !== 'string'))))) {
           return 'Every list needs columns with a valid name, value type, and input source.';
@@ -132,13 +137,8 @@ function checkStudioTemplate(t) {
         return 'Choice modules need options with a label and numeric value source.';
       }
       if (module.type === 'math') {
-        const operations = ['add', 'subtract', 'multiply', 'divide', 'modulo', 'minimum', 'maximum',
-          'abilityModifier', 'proficiencyBonus', 'lookup'];
+        const operations = ['add', 'subtract', 'multiply', 'divide', 'modulo'];
         if (!operations.includes(module.mathOperation)) return 'Math modules need a supported operation.';
-        if (module.lookupEntries !== undefined && (!Array.isArray(module.lookupEntries) ||
-          module.lookupEntries.some((entry) => !entry || !Number.isFinite(entry.input) || !Number.isFinite(entry.output)))) {
-          return 'Lookup tables need numeric input and output values.';
-        }
       }
       if (module.children) {
         const error = checkModules(module.children || []);
@@ -426,27 +426,27 @@ module.exports = (db, auth) => {
         canvases: template.canvases,
         sheetColors: template.sheetColors
       };
-      let savedTemplate;
-      if (template.templateId) {
-        savedTemplate = await db.oneOrNone(
-          `UPDATE templates
-           SET template_name = $1, template_desc = $2, template_data = $3:json, privacy_level = $4,
-               share_id = CASE WHEN $4 = 0 THEN NULL ELSE share_id END
-           WHERE template_id = $5 AND user_id = $6
-           RETURNING template_id`,
-          [
-            data.name,
-            data.description,
-            data,
-            template.privacyLevel,
-            template.templateId,
-            req.session.user.id
-          ]
-        );
-        if (!savedTemplate) return res.status(404).json({ error: 'Template not found.' });
-      } else {
-        savedTemplate = await db.tx(async (transaction) => {
-          const created = await transaction.one(
+      const savedTemplate = await db.tx(async (transaction) => {
+        if (template.privacyLevel === 1) await lockDefaultTemplates(transaction);
+        let saved;
+        if (template.templateId) {
+          saved = await transaction.oneOrNone(
+            `UPDATE templates
+             SET template_name = $1, template_desc = $2, template_data = $3:json, privacy_level = $4,
+                 share_id = CASE WHEN $4 = 0 THEN NULL ELSE share_id END
+             WHERE template_id = $5 AND user_id = $6
+             RETURNING template_id`,
+            [
+              data.name,
+              data.description,
+              data,
+              template.privacyLevel,
+              template.templateId,
+              req.session.user.id
+            ]
+          );
+        } else {
+          saved = await transaction.one(
             `INSERT INTO templates (template_name, template_desc, template_data, user_id, privacy_level)
              VALUES ($1, $2, $3:json, $4, $5)
              RETURNING template_id`,
@@ -455,11 +455,15 @@ module.exports = (db, auth) => {
           await transaction.none(
             `INSERT INTO player_library (user_id, template_id)
              VALUES ($1, $2)`,
-            [req.session.user.id, created.template_id]
+            [req.session.user.id, saved.template_id]
           );
-          return created;
-        });
-      }
+        }
+        if (saved && template.privacyLevel === 1) {
+          await addDefaultTemplates(transaction, null, saved.template_id);
+        }
+        return saved;
+      });
+      if (!savedTemplate) return res.status(404).json({ error: 'Template not found.' });
       res.json({ templateId: savedTemplate.template_id });
     } catch (err) {
       next(err);
@@ -525,6 +529,43 @@ module.exports = (db, auth) => {
       if (list.search) params.set('q', list.search);
       if (list.sort !== 'newest') params.set('sort', list.sort);
       res.redirect('/library' + (params.toString() ? '?' + params.toString() : ''));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/remove-from-library', auth, async (req, res, next) => {
+    if (!/^\d{1,9}$/.test(req.params.id)) return renderNotFound(res);
+
+    try {
+      const removed = await db.tx(async (transaction) => {
+        const template = await transaction.oneOrNone(
+          `SELECT t.template_id FROM templates t
+           WHERE t.template_id = $1 AND t.user_id IS DISTINCT FROM $2
+             AND EXISTS (
+               SELECT 1 FROM player_library library
+               WHERE library.template_id = t.template_id AND library.user_id = $2
+             )
+           FOR UPDATE OF t`,
+          [req.params.id, req.session.user.id]
+        );
+        if (!template) return false;
+
+        await transaction.none(
+          `UPDATE player_library SET template_id = NULL
+           WHERE user_id = $1 AND template_id = $2 AND character_id IS NOT NULL`,
+          [req.session.user.id, template.template_id]
+        );
+        await transaction.none(
+          `DELETE FROM player_library
+           WHERE user_id = $1 AND template_id = $2 AND character_id IS NULL`,
+          [req.session.user.id, template.template_id]
+        );
+        return true;
+      });
+
+      if (!removed) return renderNotFound(res);
+      res.redirect('/templates');
     } catch (err) {
       next(err);
     }

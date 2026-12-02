@@ -64,6 +64,10 @@ export function validate(doc) {
 
     entries.forEach(function (module) {
         if (!module.name || !module.name.trim()) problems.push('Every module needs a name.');
+        if (module.type === 'math' &&
+            !['add', 'subtract', 'multiply', 'divide', 'modulo'].includes(module.mathOperation)) {
+            problems.push('"' + module.name + '" has an unsupported math operation. Choose Add through Modulo.');
+        }
         if (module.type === 'list') {
             if (!Array.isArray(module.columns) || !module.columns.length ||
                 module.columns.some(function (column) {
@@ -72,6 +76,10 @@ export function validate(doc) {
                         (column.source !== undefined && typeof column.source !== 'string') ||
                         (column.rowSources !== undefined && (!Array.isArray(column.rowSources) ||
                             column.rowSources.some(function (source) { return typeof source !== 'string'; }))) ||
+                        (column.rowCheckedValues !== undefined && (!Array.isArray(column.rowCheckedValues) ||
+                            column.rowCheckedValues.some(function (value) { return !Number.isFinite(value); }))) ||
+                        (column.rowUncheckedValues !== undefined && (!Array.isArray(column.rowUncheckedValues) ||
+                            column.rowUncheckedValues.some(function (value) { return !Number.isFinite(value); }))) ||
                         (column.options !== undefined && (!Array.isArray(column.options) ||
                             column.options.some(function (option) { return typeof option !== 'string'; })));
                 })) {

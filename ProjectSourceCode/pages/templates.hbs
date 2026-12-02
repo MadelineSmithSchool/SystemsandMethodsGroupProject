@@ -54,6 +54,13 @@
                         {{#if is_owner}}
                             <a href="/edit/{{template_id}}" class="btn btn--sm">Edit</a>
                             <a href="/templates/{{template_id}}/share" class="btn btn--sm">Share</a>
+                            <form action="/templates/{{template_id}}/delete" method="POST" onsubmit="return confirm('Delete this template for everyone? Associated characters will be unlinked. This cannot be undone.');">
+                                <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                            </form>
+                        {{else}}
+                            <form action="/templates/{{template_id}}/remove-from-library" method="POST" onsubmit="return confirm('Remove this template from your account? Default templates may be added again automatically.');">
+                                <button type="submit" class="btn btn--danger btn--sm">Remove from account</button>
+                            </form>
                         {{/if}}
                     </div>
                 </article>
