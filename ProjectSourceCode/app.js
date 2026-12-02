@@ -12,6 +12,7 @@ const axios = require('axios');
 const validateRegistration = require('./src/validateRegistration');
 const { sendResetEmail } = require('./src/mailer');
 const { listQuery, MOST_SAVED } = require('./src/listQuery');
+const { addDefaultTemplates } = require('./src/defaultTemplates');
 
 //For handlebars
 const hbs = handlebars.create({
@@ -299,10 +300,13 @@ app.post('/register', async (req, res) => {
   try {
     const hash = await bcrypt.hash(password, 10);
     const authToken = crypto.randomBytes(16).toString('hex');
-    await db.none(
-      'INSERT INTO users (username, email, password_hash, auth_token) VALUES ($1, $2, $3, $4)',
-      [username, email, hash, authToken]
-    );
+    await db.tx(async (transaction) => {
+      const user = await transaction.one(
+        'INSERT INTO users (username, email, password_hash, auth_token) VALUES ($1, $2, $3, $4) RETURNING user_id',
+        [username, email, hash, authToken]
+      );
+      await addDefaultTemplates(transaction, user.user_id);
+    });
     res.redirect('/login');
   } catch (err) {
     console.error('Registration failed:', err);
@@ -492,6 +496,7 @@ const startServer = async () => {
     await db.none(fs.readFileSync(path.join(__dirname, 'migrations', '002_admin.sql'), 'utf8'));
     await db.none(fs.readFileSync(path.join(__dirname, 'migrations', '003_password_reset.sql'), 'utf8'));
     await db.none(fs.readFileSync(path.join(__dirname, 'migrations', '004_character_data.sql'), 'utf8'));
+    await db.tx((transaction) => addDefaultTemplates(transaction));
     console.log('Database connection successful');
   } catch (error) {
     console.error('Database initialization failed:', error);

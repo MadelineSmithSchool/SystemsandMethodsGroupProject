@@ -4,6 +4,7 @@ const multer = require('multer');
 const crypto = require('crypto');
 const { listQuery, MOST_SAVED } = require('../src/listQuery');
 const { migrateLegacyGroupModules, templateDocument, toBuilderDocument } = require('./templateDocument');
+const { addDefaultTemplates, lockDefaultTemplates } = require('../src/defaultTemplates');
 
 const upload = multer({ limits: { fileSize: 1024 * 1024 } }); // 1 MB max, kept in memory
 const moduleTypes = new Set(['number', 'text', 'dice', 'checkbox', 'choice', 'notes', 'math', 'pages', 'group', 'list']);
@@ -425,27 +426,27 @@ module.exports = (db, auth) => {
         canvases: template.canvases,
         sheetColors: template.sheetColors
       };
-      let savedTemplate;
-      if (template.templateId) {
-        savedTemplate = await db.oneOrNone(
-          `UPDATE templates
-           SET template_name = $1, template_desc = $2, template_data = $3:json, privacy_level = $4,
-               share_id = CASE WHEN $4 = 0 THEN NULL ELSE share_id END
-           WHERE template_id = $5 AND user_id = $6
-           RETURNING template_id`,
-          [
-            data.name,
-            data.description,
-            data,
-            template.privacyLevel,
-            template.templateId,
-            req.session.user.id
-          ]
-        );
-        if (!savedTemplate) return res.status(404).json({ error: 'Template not found.' });
-      } else {
-        savedTemplate = await db.tx(async (transaction) => {
-          const created = await transaction.one(
+      const savedTemplate = await db.tx(async (transaction) => {
+        if (template.privacyLevel === 1) await lockDefaultTemplates(transaction);
+        let saved;
+        if (template.templateId) {
+          saved = await transaction.oneOrNone(
+            `UPDATE templates
+             SET template_name = $1, template_desc = $2, template_data = $3:json, privacy_level = $4,
+                 share_id = CASE WHEN $4 = 0 THEN NULL ELSE share_id END
+             WHERE template_id = $5 AND user_id = $6
+             RETURNING template_id`,
+            [
+              data.name,
+              data.description,
+              data,
+              template.privacyLevel,
+              template.templateId,
+              req.session.user.id
+            ]
+          );
+        } else {
+          saved = await transaction.one(
             `INSERT INTO templates (template_name, template_desc, template_data, user_id, privacy_level)
              VALUES ($1, $2, $3:json, $4, $5)
              RETURNING template_id`,
@@ -454,11 +455,15 @@ module.exports = (db, auth) => {
           await transaction.none(
             `INSERT INTO player_library (user_id, template_id)
              VALUES ($1, $2)`,
-            [req.session.user.id, created.template_id]
+            [req.session.user.id, saved.template_id]
           );
-          return created;
-        });
-      }
+        }
+        if (saved && template.privacyLevel === 1) {
+          await addDefaultTemplates(transaction, null, saved.template_id);
+        }
+        return saved;
+      });
+      if (!savedTemplate) return res.status(404).json({ error: 'Template not found.' });
       res.json({ templateId: savedTemplate.template_id });
     } catch (err) {
       next(err);
