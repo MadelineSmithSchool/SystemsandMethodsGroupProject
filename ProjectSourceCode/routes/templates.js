@@ -534,6 +534,43 @@ module.exports = (db, auth) => {
     }
   });
 
+  router.post('/:id/remove-from-library', auth, async (req, res, next) => {
+    if (!/^\d{1,9}$/.test(req.params.id)) return renderNotFound(res);
+
+    try {
+      const removed = await db.tx(async (transaction) => {
+        const template = await transaction.oneOrNone(
+          `SELECT t.template_id FROM templates t
+           WHERE t.template_id = $1 AND t.user_id IS DISTINCT FROM $2
+             AND EXISTS (
+               SELECT 1 FROM player_library library
+               WHERE library.template_id = t.template_id AND library.user_id = $2
+             )
+           FOR UPDATE OF t`,
+          [req.params.id, req.session.user.id]
+        );
+        if (!template) return false;
+
+        await transaction.none(
+          `UPDATE player_library SET template_id = NULL
+           WHERE user_id = $1 AND template_id = $2 AND character_id IS NOT NULL`,
+          [req.session.user.id, template.template_id]
+        );
+        await transaction.none(
+          `DELETE FROM player_library
+           WHERE user_id = $1 AND template_id = $2 AND character_id IS NULL`,
+          [req.session.user.id, template.template_id]
+        );
+        return true;
+      });
+
+      if (!removed) return renderNotFound(res);
+      res.redirect('/templates');
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // ---- your own templates ----
 
   router.post('/:id/delete', auth, async (req, res, next) => {

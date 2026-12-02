@@ -36,6 +36,7 @@ The app trusts one reverse proxy in production so HTTPS session cookies work beh
 Sessions use the default in-memory store, so they are lost when the service restarts and are not shared across instances.
 
 Public templates owned by the active `RPGTemplates` account are added to each new account's saved templates and synchronized to existing active accounts whenever the server starts or one of those templates is published or updated. Uploads start private and are distributed when published. Private and unlisted templates are not added automatically.
+In My Templates, owners can delete their templates for everyone; other users can remove saved templates from their own accounts without deleting characters. A removed default template can be added again by the automatic sync.
 
 ## Template builder inputs
 
